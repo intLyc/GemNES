@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GemNES Policy Render Gallery</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090b10;
+      --panel: #11151d;
+      --panel-2: #171c26;
+      --line: #2a3240;
+      --text: #edf2f7;
+      --muted: #98a5b7;
+      --accent: #7dd3fc;
+      --accent-2: #a7f3d0;
+      --selected: #15354a;
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    button, input, a { font: inherit; }
+    header {
+      min-height: 72px;
+      padding: 16px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(9, 11, 16, .92);
+    }
+    h1 { margin: 0; font-size: 20px; letter-spacing: .01em; }
+    .subhead { margin-top: 5px; color: var(--muted); font-size: 13px; }
+    .count {
+      flex: 0 0 auto;
+      padding: 7px 11px;
+      color: var(--accent-2);
+      border: 1px solid #285444;
+      border-radius: 999px;
+      background: #10251e;
+      font-size: 13px;
+    }
+    main {
+      height: calc(100vh - 73px);
+      display: grid;
+      grid-template-columns: minmax(460px, 520px) minmax(0, 1fr);
+    }
+    aside {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--line);
+      background: var(--panel);
+    }
+    .controls { padding: 15px; border-bottom: 1px solid var(--line); }
+    #search {
+      width: 100%;
+      padding: 10px 12px;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      outline: none;
+      background: #0c1017;
+    }
+    #search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #0c4a6e55; }
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .filter {
+      min-width: 0;
+      padding: 6px 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: var(--panel-2);
+      cursor: pointer;
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .filter:hover { color: var(--text); border-color: #506075; }
+    .filter.active { color: #06131b; border-color: var(--accent); background: var(--accent); }
+    #results { padding: 10px; overflow: auto; }
+    .card {
+      width: 100%;
+      margin: 0 0 8px;
+      padding: 11px 12px;
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      color: var(--text);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .card:hover { border-color: var(--line); background: var(--panel-2); }
+    .card.selected { border-color: #317196; background: var(--selected); }
+    .task {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      color: var(--accent);
+      background: #0d2939;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+    .card-meta { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .reward { color: var(--accent-2); font-variant-numeric: tabular-nums; }
+    .empty { padding: 28px 12px; text-align: center; color: var(--muted); }
+    .viewer {
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      background: #05070a;
+    }
+    .viewer-bar {
+      min-height: 76px;
+      padding: 13px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+    }
+    #viewerTitle { margin: 0; font-size: 17px; }
+    #viewerMeta { margin-top: 6px; color: var(--muted); font-size: 13px; }
+    .frame-wrap { position: relative; min-height: 0; }
+    #policyFrame { width: 100%; height: 100%; border: 0; background: white; }
+    #hint {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      max-width: calc(100% - 36px);
+      padding: 8px 11px;
+      color: #dce9f4;
+      border: 1px solid #344253;
+      border-radius: 8px;
+      background: rgba(17, 21, 29, .88);
+      font-size: 12px;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity .25s;
+    }
+    @media (max-width: 850px) {
+      header { align-items: flex-start; }
+      main { height: auto; grid-template-columns: 1fr; }
+      aside { height: 48vh; border-right: 0; border-bottom: 1px solid var(--line); }
+      .viewer { height: 72vh; }
+      .viewer-bar { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>GemNES Policy Render Gallery</h1>
+      <div class="subhead">Click a policy on the left to play its Brax HTML animation directly in the viewer</div>
+    </div>
+    <div class="count"><span id="visibleCount">0</span> / <span id="totalCount">0</span> policies</div>
+  </header>
+
+  <main>
+    <aside>
+      <div class="controls">
+        <input id="search" type="search" placeholder="Search algorithm, environment, or task (e.g. GemNES / Ant / T9)">
+        <div class="filters" id="filters"></div>
+      </div>
+      <div id="results"></div>
+    </aside>
+
+    <section class="viewer">
+      <div class="viewer-bar">
+        <div>
+          <h2 id="viewerTitle">Select a policy</h2>
+          <div id="viewerMeta">Render details will appear here</div>
+        </div>
+      </div>
+      <div class="frame-wrap">
+        <iframe id="policyFrame" title="Brax policy animation" allow="fullscreen"></iframe>
+        <div id="hint">Animations use Brax and Three.js dependencies loaded from online CDNs.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    var items = [{"id":"Rendered/GemNES/T1_inverted_pendulum_BestTrial_20260203_054818_Seed42_Rew1000.html","algorithm":"GemNES","task":1,"environment":"Inverted Pendulum","environmentKey":"inverted_pendulum","reward":1000,"seed":42,"renderedAt":"2026-02-03 05:48:18","filename":"T1_inverted_pendulum_BestTrial_20260203_054818_Seed42_Rew1000.html","url":"Rendered/GemNES/T1_inverted_pendulum_BestTrial_20260203_054818_Seed42_Rew1000.html"},{"id":"Rendered/GemNES/T2_inverted_double_pendulum_BestTrial_20260202_054134_Seed42_Rew9360.html","algorithm":"GemNES","task":2,"environment":"Inverted Double Pendulum","environmentKey":"inverted_double_pendulum","reward":9360,"seed":42,"renderedAt":"2026-02-02 05:41:34","filename":"T2_inverted_double_pendulum_BestTrial_20260202_054134_Seed42_Rew9360.html","url":"Rendered/GemNES/T2_inverted_double_pendulum_BestTrial_20260202_054134_Seed42_Rew9360.html"},{"id":"Rendered/GemNES/T3_reacher_BestTrial_20260201_213450_Seed42_Rew-68.html","algorithm":"GemNES","task":3,"environment":"Reacher","environmentKey":"reacher","reward":-68,"seed":42,"renderedAt":"2026-02-01 21:34:50","filename":"T3_reacher_BestTrial_20260201_213450_Seed42_Rew-68.html","url":"Rendered/GemNES/T3_reacher_BestTrial_20260201_213450_Seed42_Rew-68.html"},{"id":"Rendered/GemNES/T4_pusher_BestTrial_20260202_214904_Seed42_Rew-125.html","algorithm":"GemNES","task":4,"environment":"Pusher","environmentKey":"pusher","reward":-125,"seed":42,"renderedAt":"2026-02-02 21:49:04","filename":"T4_pusher_BestTrial_20260202_214904_Seed42_Rew-125.html","url":"Rendered/GemNES/T4_pusher_BestTrial_20260202_214904_Seed42_Rew-125.html"},{"id":"Rendered/GemNES/T5_swimmer_BestTrial_20260202_054134_Seed42_Rew370.html","algorithm":"GemNES","task":5,"environment":"Swimmer","environmentKey":"swimmer","reward":370,"seed":42,"renderedAt":"2026-02-02 05:41:34","filename":"T5_swimmer_BestTrial_20260202_054134_Seed42_Rew370.html","url":"Rendered/GemNES/T5_swimmer_BestTrial_20260202_054134_Seed42_Rew370.html"},{"id":"Rendered/GemNES/T6_halfcheetah_BestTrial_20260202_214904_Seed42_Rew9061.html","algorithm":"GemNES","task":6,"environment":"HalfCheetah","environmentKey":"halfcheetah","reward":9061,"seed":42,"renderedAt":"2026-02-02 21:49:04","filename":"T6_halfcheetah_BestTrial_20260202_214904_Seed42_Rew9061.html","url":"Rendered/GemNES/T6_halfcheetah_BestTrial_20260202_214904_Seed42_Rew9061.html"},{"id":"Rendered/GemNES/T7_hopper_BestTrial_20260203_054818_Seed42_Rew3530.html","algorithm":"GemNES","task":7,"environment":"Hopper","environmentKey":"hopper","reward":3530,"seed":42,"renderedAt":"2026-02-03 05:48:18","filename":"T7_hopper_BestTrial_20260203_054818_Seed42_Rew3530.html","url":"Rendered/GemNES/T7_hopper_BestTrial_20260203_054818_Seed42_Rew3530.html"},{"id":"Rendered/GemNES/T8_walker2d_BestTrial_20260202_134908_Seed42_Rew6335.html","algorithm":"GemNES","task":8,"environment":"Walker2d","environmentKey":"walker2d","reward":6335,"seed":42,"renderedAt":"2026-02-02 13:49:08","filename":"T8_walker2d_BestTrial_20260202_134908_Seed42_Rew6335.html","url":"Rendered/GemNES/T8_walker2d_BestTrial_20260202_134908_Seed42_Rew6335.html"},{"id":"Rendered/GemNES/T9_ant_BestTrial_20260202_214904_Seed42_Rew3672.html","algorithm":"GemNES","task":9,"environment":"Ant","environmentKey":"ant","reward":3672,"seed":42,"renderedAt":"2026-02-02 21:49:04","filename":"T9_ant_BestTrial_20260202_214904_Seed42_Rew3672.html","url":"Rendered/GemNES/T9_ant_BestTrial_20260202_214904_Seed42_Rew3672.html"},{"id":"Rendered/GemNES/T10_humanoid_BestTrial_20260202_134908_Seed42_Rew825.html","algorithm":"GemNES","task":10,"environment":"Humanoid","environmentKey":"humanoid","reward":825,"seed":42,"renderedAt":"2026-02-02 13:49:08","filename":"T10_humanoid_BestTrial_20260202_134908_Seed42_Rew825.html","url":"Rendered/GemNES/T10_humanoid_BestTrial_20260202_134908_Seed42_Rew825.html"},{"id":"Rendered/SNES/T1_inverted_pendulum_BestTrial_20260204_215242_Seed42_Rew1000.html","algorithm":"SNES","task":1,"environment":"Inverted Pendulum","environmentKey":"inverted_pendulum","reward":1000,"seed":42,"renderedAt":"2026-02-04 21:52:42","filename":"T1_inverted_pendulum_BestTrial_20260204_215242_Seed42_Rew1000.html","url":"Rendered/SNES/T1_inverted_pendulum_BestTrial_20260204_215242_Seed42_Rew1000.html"},{"id":"Rendered/SNES/T2_inverted_double_pendulum_BestTrial_20260203_214217_Seed42_Rew9360.html","algorithm":"SNES","task":2,"environment":"Inverted Double Pendulum","environmentKey":"inverted_double_pendulum","reward":9360,"seed":42,"renderedAt":"2026-02-03 21:42:17","filename":"T2_inverted_double_pendulum_BestTrial_20260203_214217_Seed42_Rew9360.html","url":"Rendered/SNES/T2_inverted_double_pendulum_BestTrial_20260203_214217_Seed42_Rew9360.html"},{"id":"Rendered/SNES/T3_reacher_BestTrial_20260204_215242_Seed42_Rew-43.html","algorithm":"SNES","task":3,"environment":"Reacher","environmentKey":"reacher","reward":-43,"seed":42,"renderedAt":"2026-02-04 21:52:42","filename":"T3_reacher_BestTrial_20260204_215242_Seed42_Rew-43.html","url":"Rendered/SNES/T3_reacher_BestTrial_20260204_215242_Seed42_Rew-43.html"},{"id":"Rendered/SNES/T4_pusher_BestTrial_20260203_134123_Seed42_Rew-205.html","algorithm":"SNES","task":4,"environment":"Pusher","environmentKey":"pusher","reward":-205,"seed":42,"renderedAt":"2026-02-03 13:41:23","filename":"T4_pusher_BestTrial_20260203_134123_Seed42_Rew-205.html","url":"Rendered/SNES/T4_pusher_BestTrial_20260203_134123_Seed42_Rew-205.html"},{"id":"Rendered/SNES/T5_swimmer_BestTrial_20260204_135144_Seed42_Rew367.html","algorithm":"SNES","task":5,"environment":"Swimmer","environmentKey":"swimmer","reward":367,"seed":42,"renderedAt":"2026-02-04 13:51:44","filename":"T5_swimmer_BestTrial_20260204_135144_Seed42_Rew367.html","url":"Rendered/SNES/T5_swimmer_BestTrial_20260204_135144_Seed42_Rew367.html"},{"id":"Rendered/SNES/T6_halfcheetah_BestTrial_20260203_134123_Seed42_Rew7125.html","algorithm":"SNES","task":6,"environment":"HalfCheetah","environmentKey":"halfcheetah","reward":7125,"seed":42,"renderedAt":"2026-02-03 13:41:23","filename":"T6_halfcheetah_BestTrial_20260203_134123_Seed42_Rew7125.html","url":"Rendered/SNES/T6_halfcheetah_BestTrial_20260203_134123_Seed42_Rew7125.html"},{"id":"Rendered/SNES/T7_hopper_BestTrial_20260204_054936_Seed42_Rew3787.html","algorithm":"SNES","task":7,"environment":"Hopper","environmentKey":"hopper","reward":3787,"seed":42,"renderedAt":"2026-02-04 05:49:36","filename":"T7_hopper_BestTrial_20260204_054936_Seed42_Rew3787.html","url":"Rendered/SNES/T7_hopper_BestTrial_20260204_054936_Seed42_Rew3787.html"},{"id":"Rendered/SNES/T8_walker2d_BestTrial_20260204_054936_Seed42_Rew4792.html","algorithm":"SNES","task":8,"environment":"Walker2d","environmentKey":"walker2d","reward":4792,"seed":42,"renderedAt":"2026-02-04 05:49:36","filename":"T8_walker2d_BestTrial_20260204_054936_Seed42_Rew4792.html","url":"Rendered/SNES/T8_walker2d_BestTrial_20260204_054936_Seed42_Rew4792.html"},{"id":"Rendered/SNES/T9_ant_BestTrial_20260204_054936_Seed42_Rew1678.html","algorithm":"SNES","task":9,"environment":"Ant","environmentKey":"ant","reward":1678,"seed":42,"renderedAt":"2026-02-04 05:49:36","filename":"T9_ant_BestTrial_20260204_054936_Seed42_Rew1678.html","url":"Rendered/SNES/T9_ant_BestTrial_20260204_054936_Seed42_Rew1678.html"},{"id":"Rendered/SNES/T10_humanoid_BestTrial_20260203_134123_Seed42_Rew580.html","algorithm":"SNES","task":10,"environment":"Humanoid","environmentKey":"humanoid","reward":580,"seed":42,"renderedAt":"2026-02-03 13:41:23","filename":"T10_humanoid_BestTrial_20260203_134123_Seed42_Rew580.html","url":"Rendered/SNES/T10_humanoid_BestTrial_20260203_134123_Seed42_Rew580.html"},{"id":"Rendered/LES/T1_inverted_pendulum_BestTrial_20260826_152122_Seed42_Rew1000.html","algorithm":"LES","task":1,"environment":"Inverted Pendulum","environmentKey":"inverted_pendulum","reward":1000,"seed":42,"renderedAt":"2026-08-26 15:21:22","filename":"T1_inverted_pendulum_BestTrial_20260826_152122_Seed42_Rew1000.html","url":"Rendered/LES/T1_inverted_pendulum_BestTrial_20260826_152122_Seed42_Rew1000.html"},{"id":"Rendered/LES/T2_inverted_double_pendulum_BestTrial_20260827_211515_Seed42_Rew9360.html","algorithm":"LES","task":2,"environment":"Inverted Double Pendulum","environmentKey":"inverted_double_pendulum","reward":9360,"seed":42,"renderedAt":"2026-08-27 21:15:15","filename":"T2_inverted_double_pendulum_BestTrial_20260827_211515_Seed42_Rew9360.html","url":"Rendered/LES/T2_inverted_double_pendulum_BestTrial_20260827_211515_Seed42_Rew9360.html"},{"id":"Rendered/LES/T3_reacher_BestTrial_20260826_152122_Seed42_Rew-19.html","algorithm":"LES","task":3,"environment":"Reacher","environmentKey":"reacher","reward":-19,"seed":42,"renderedAt":"2026-08-26 15:21:22","filename":"T3_reacher_BestTrial_20260826_152122_Seed42_Rew-19.html","url":"Rendered/LES/T3_reacher_BestTrial_20260826_152122_Seed42_Rew-19.html"},{"id":"Rendered/LES/T4_pusher_BestTrial_20260827_211515_Seed42_Rew-170.html","algorithm":"LES","task":4,"environment":"Pusher","environmentKey":"pusher","reward":-170,"seed":42,"renderedAt":"2026-08-27 21:15:15","filename":"T4_pusher_BestTrial_20260827_211515_Seed42_Rew-170.html","url":"Rendered/LES/T4_pusher_BestTrial_20260827_211515_Seed42_Rew-170.html"},{"id":"Rendered/LES/T5_swimmer_BestTrial_20260826_152122_Seed42_Rew371.html","algorithm":"LES","task":5,"environment":"Swimmer","environmentKey":"swimmer","reward":371,"seed":42,"renderedAt":"2026-08-26 15:21:22","filename":"T5_swimmer_BestTrial_20260826_152122_Seed42_Rew371.html","url":"Rendered/LES/T5_swimmer_BestTrial_20260826_152122_Seed42_Rew371.html"},{"id":"Rendered/LES/T6_halfcheetah_BestTrial_20260828_051602_Seed42_Rew8463.html","algorithm":"LES","task":6,"environment":"HalfCheetah","environmentKey":"halfcheetah","reward":8463,"seed":42,"renderedAt":"2026-08-28 05:16:02","filename":"T6_halfcheetah_BestTrial_20260828_051602_Seed42_Rew8463.html","url":"Rendered/LES/T6_halfcheetah_BestTrial_20260828_051602_Seed42_Rew8463.html"},{"id":"Rendered/LES/T7_hopper_BestTrial_20260828_130350_Seed42_Rew2318.html","algorithm":"LES","task":7,"environment":"Hopper","environmentKey":"hopper","reward":2318,"seed":42,"renderedAt":"2026-08-28 13:03:50","filename":"T7_hopper_BestTrial_20260828_130350_Seed42_Rew2318.html","url":"Rendered/LES/T7_hopper_BestTrial_20260828_130350_Seed42_Rew2318.html"},{"id":"Rendered/LES/T8_walker2d_BestTrial_20260828_051602_Seed42_Rew3849.html","algorithm":"LES","task":8,"environment":"Walker2d","environmentKey":"walker2d","reward":3849,"seed":42,"renderedAt":"2026-08-28 05:16:02","filename":"T8_walker2d_BestTrial_20260828_051602_Seed42_Rew3849.html","url":"Rendered/LES/T8_walker2d_BestTrial_20260828_051602_Seed42_Rew3849.html"},{"id":"Rendered/LES/T9_ant_BestTrial_20260825_073749_Seed42_Rew2771.html","algorithm":"LES","task":9,"environment":"Ant","environmentKey":"ant","reward":2771,"seed":42,"renderedAt":"2026-08-25 07:37:49","filename":"T9_ant_BestTrial_20260825_073749_Seed42_Rew2771.html","url":"Rendered/LES/T9_ant_BestTrial_20260825_073749_Seed42_Rew2771.html"},{"id":"Rendered/LES/T10_humanoid_BestTrial_20260827_211515_Seed42_Rew595.html","algorithm":"LES","task":10,"environment":"Humanoid","environmentKey":"humanoid","reward":595,"seed":42,"renderedAt":"2026-08-27 21:15:15","filename":"T10_humanoid_BestTrial_20260827_211515_Seed42_Rew595.html","url":"Rendered/LES/T10_humanoid_BestTrial_20260827_211515_Seed42_Rew595.html"},{"id":"Rendered/TNG-SNES/T1_inverted_pendulum_BestTrial_20260208_050404_Seed42_Rew1000.html","algorithm":"TNG-SNES","task":1,"environment":"Inverted Pendulum","environmentKey":"inverted_pendulum","reward":1000,"seed":42,"renderedAt":"2026-02-08 05:04:04","filename":"T1_inverted_pendulum_BestTrial_20260208_050404_Seed42_Rew1000.html","url":"Rendered/TNG-SNES/T1_inverted_pendulum_BestTrial_20260208_050404_Seed42_Rew1000.html"},{"id":"Rendered/TNG-SNES/T2_inverted_double_pendulum_BestTrial_20260208_050404_Seed42_Rew9360.html","algorithm":"TNG-SNES","task":2,"environment":"Inverted Double Pendulum","environmentKey":"inverted_double_pendulum","reward":9360,"seed":42,"renderedAt":"2026-02-08 05:04:04","filename":"T2_inverted_double_pendulum_BestTrial_20260208_050404_Seed42_Rew9360.html","url":"Rendered/TNG-SNES/T2_inverted_double_pendulum_BestTrial_20260208_050404_Seed42_Rew9360.html"},{"id":"Rendered/TNG-SNES/T3_reacher_BestTrial_20260208_130906_Seed42_Rew-29.html","algorithm":"TNG-SNES","task":3,"environment":"Reacher","environmentKey":"reacher","reward":-29,"seed":42,"renderedAt":"2026-02-08 13:09:06","filename":"T3_reacher_BestTrial_20260208_130906_Seed42_Rew-29.html","url":"Rendered/TNG-SNES/T3_reacher_BestTrial_20260208_130906_Seed42_Rew-29.html"},{"id":"Rendered/TNG-SNES/T4_pusher_BestTrial_20260207_204157_Seed42_Rew-184.html","algorithm":"TNG-SNES","task":4,"environment":"Pusher","environmentKey":"pusher","reward":-184,"seed":42,"renderedAt":"2026-02-07 20:41:57","filename":"T4_pusher_BestTrial_20260207_204157_Seed42_Rew-184.html","url":"Rendered/TNG-SNES/T4_pusher_BestTrial_20260207_204157_Seed42_Rew-184.html"},{"id":"Rendered/TNG-SNES/T5_swimmer_BestTrial_20260208_213105_Seed42_Rew366.html","algorithm":"TNG-SNES","task":5,"environment":"Swimmer","environmentKey":"swimmer","reward":366,"seed":42,"renderedAt":"2026-02-08 21:31:05","filename":"T5_swimmer_BestTrial_20260208_213105_Seed42_Rew366.html","url":"Rendered/TNG-SNES/T5_swimmer_BestTrial_20260208_213105_Seed42_Rew366.html"},{"id":"Rendered/TNG-SNES/T6_halfcheetah_BestTrial_20260208_050404_Seed42_Rew7318.html","algorithm":"TNG-SNES","task":6,"environment":"HalfCheetah","environmentKey":"halfcheetah","reward":7318,"seed":42,"renderedAt":"2026-02-08 05:04:04","filename":"T6_halfcheetah_BestTrial_20260208_050404_Seed42_Rew7318.html","url":"Rendered/TNG-SNES/T6_halfcheetah_BestTrial_20260208_050404_Seed42_Rew7318.html"},{"id":"Rendered/TNG-SNES/T7_hopper_BestTrial_20260208_130906_Seed42_Rew3542.html","algorithm":"TNG-SNES","task":7,"environment":"Hopper","environmentKey":"hopper","reward":3542,"seed":42,"renderedAt":"2026-02-08 13:09:06","filename":"T7_hopper_BestTrial_20260208_130906_Seed42_Rew3542.html","url":"Rendered/TNG-SNES/T7_hopper_BestTrial_20260208_130906_Seed42_Rew3542.html"},{"id":"Rendered/TNG-SNES/T8_walker2d_BestTrial_20260208_130906_Seed42_Rew6307.html","algorithm":"TNG-SNES","task":8,"environment":"Walker2d","environmentKey":"walker2d","reward":6307,"seed":42,"renderedAt":"2026-02-08 13:09:06","filename":"T8_walker2d_BestTrial_20260208_130906_Seed42_Rew6307.html","url":"Rendered/TNG-SNES/T8_walker2d_BestTrial_20260208_130906_Seed42_Rew6307.html"},{"id":"Rendered/TNG-SNES/T9_ant_BestTrial_20260208_130906_Seed42_Rew2132.html","algorithm":"TNG-SNES","task":9,"environment":"Ant","environmentKey":"ant","reward":2132,"seed":42,"renderedAt":"2026-02-08 13:09:06","filename":"T9_ant_BestTrial_20260208_130906_Seed42_Rew2132.html","url":"Rendered/TNG-SNES/T9_ant_BestTrial_20260208_130906_Seed42_Rew2132.html"},{"id":"Rendered/TNG-SNES/T10_humanoid_BestTrial_20260207_204157_Seed42_Rew430.html","algorithm":"TNG-SNES","task":10,"environment":"Humanoid","environmentKey":"humanoid","reward":430,"seed":42,"renderedAt":"2026-02-07 20:41:57","filename":"T10_humanoid_BestTrial_20260207_204157_Seed42_Rew430.html","url":"Rendered/TNG-SNES/T10_humanoid_BestTrial_20260207_204157_Seed42_Rew430.html"},{"id":"Rendered/sep-MES-RET/T1_inverted_pendulum_BestTrial_20260518_040155_Seed42_Rew1000.html","algorithm":"MES-RET","task":1,"environment":"Inverted Pendulum","environmentKey":"inverted_pendulum","reward":1000,"seed":42,"renderedAt":"2026-05-18 04:01:55","filename":"T1_inverted_pendulum_BestTrial_20260518_040155_Seed42_Rew1000.html","url":"Rendered/sep-MES-RET/T1_inverted_pendulum_BestTrial_20260518_040155_Seed42_Rew1000.html"},{"id":"Rendered/sep-MES-RET/T2_inverted_double_pendulum_BestTrial_20260517_112518_Seed42_Rew9360.html","algorithm":"MES-RET","task":2,"environment":"Inverted Double Pendulum","environmentKey":"inverted_double_pendulum","reward":9360,"seed":42,"renderedAt":"2026-05-17 11:25:18","filename":"T2_inverted_double_pendulum_BestTrial_20260517_112518_Seed42_Rew9360.html","url":"Rendered/sep-MES-RET/T2_inverted_double_pendulum_BestTrial_20260517_112518_Seed42_Rew9360.html"},{"id":"Rendered/sep-MES-RET/T3_reacher_BestTrial_20260517_112518_Seed42_Rew-78.html","algorithm":"MES-RET","task":3,"environment":"Reacher","environmentKey":"reacher","reward":-78,"seed":42,"renderedAt":"2026-05-17 11:25:18","filename":"T3_reacher_BestTrial_20260517_112518_Seed42_Rew-78.html","url":"Rendered/sep-MES-RET/T3_reacher_BestTrial_20260517_112518_Seed42_Rew-78.html"},{"id":"Rendered/sep-MES-RET/T4_pusher_BestTrial_20260517_033139_Seed42_Rew-159.html","algorithm":"MES-RET","task":4,"environment":"Pusher","environmentKey":"pusher","reward":-159,"seed":42,"renderedAt":"2026-05-17 03:31:39","filename":"T4_pusher_BestTrial_20260517_033139_Seed42_Rew-159.html","url":"Rendered/sep-MES-RET/T4_pusher_BestTrial_20260517_033139_Seed42_Rew-159.html"},{"id":"Rendered/sep-MES-RET/T5_swimmer_BestTrial_20260518_040155_Seed42_Rew370.html","algorithm":"MES-RET","task":5,"environment":"Swimmer","environmentKey":"swimmer","reward":370,"seed":42,"renderedAt":"2026-05-18 04:01:55","filename":"T5_swimmer_BestTrial_20260518_040155_Seed42_Rew370.html","url":"Rendered/sep-MES-RET/T5_swimmer_BestTrial_20260518_040155_Seed42_Rew370.html"},{"id":"Rendered/sep-MES-RET/T6_halfcheetah_BestTrial_20260516_193250_Seed42_Rew10507.html","algorithm":"MES-RET","task":6,"environment":"HalfCheetah","environmentKey":"halfcheetah","reward":10507,"seed":42,"renderedAt":"2026-05-16 19:32:50","filename":"T6_halfcheetah_BestTrial_20260516_193250_Seed42_Rew10507.html","url":"Rendered/sep-MES-RET/T6_halfcheetah_BestTrial_20260516_193250_Seed42_Rew10507.html"},{"id":"Rendered/sep-MES-RET/T7_hopper_BestTrial_20260517_194804_Seed42_Rew3623.html","algorithm":"MES-RET","task":7,"environment":"Hopper","environmentKey":"hopper","reward":3623,"seed":42,"renderedAt":"2026-05-17 19:48:04","filename":"T7_hopper_BestTrial_20260517_194804_Seed42_Rew3623.html","url":"Rendered/sep-MES-RET/T7_hopper_BestTrial_20260517_194804_Seed42_Rew3623.html"},{"id":"Rendered/sep-MES-RET/T8_walker2d_BestTrial_20260517_033139_Seed42_Rew6875.html","algorithm":"MES-RET","task":8,"environment":"Walker2d","environmentKey":"walker2d","reward":6875,"seed":42,"renderedAt":"2026-05-17 03:31:39","filename":"T8_walker2d_BestTrial_20260517_033139_Seed42_Rew6875.html","url":"Rendered/sep-MES-RET/T8_walker2d_BestTrial_20260517_033139_Seed42_Rew6875.html"},{"id":"Rendered/sep-MES-RET/T9_ant_BestTrial_20260517_194804_Seed42_Rew2846.html","algorithm":"MES-RET","task":9,"environment":"Ant","environmentKey":"ant","reward":2846,"seed":42,"renderedAt":"2026-05-17 19:48:04","filename":"T9_ant_BestTrial_20260517_194804_Seed42_Rew2846.html","url":"Rendered/sep-MES-RET/T9_ant_BestTrial_20260517_194804_Seed42_Rew2846.html"},{"id":"Rendered/sep-MES-RET/T10_humanoid_BestTrial_20260517_033139_Seed42_Rew541.html","algorithm":"MES-RET","task":10,"environment":"Humanoid","environmentKey":"humanoid","reward":541,"seed":42,"renderedAt":"2026-05-17 03:31:39","filename":"T10_humanoid_BestTrial_20260517_033139_Seed42_Rew541.html","url":"Rendered/sep-MES-RET/T10_humanoid_BestTrial_20260517_033139_Seed42_Rew541.html"},{"id":"Rendered/sep-MTES-KG/T1_inverted_pendulum_BestTrial_20260209_134643_Seed42_Rew1000.html","algorithm":"MTES-KG","task":1,"environment":"Inverted Pendulum","environmentKey":"inverted_pendulum","reward":1000,"seed":42,"renderedAt":"2026-02-09 13:46:43","filename":"T1_inverted_pendulum_BestTrial_20260209_134643_Seed42_Rew1000.html","url":"Rendered/sep-MTES-KG/T1_inverted_pendulum_BestTrial_20260209_134643_Seed42_Rew1000.html"},{"id":"Rendered/sep-MTES-KG/T2_inverted_double_pendulum_BestTrial_20260210_054635_Seed42_Rew9360.html","algorithm":"MTES-KG","task":2,"environment":"Inverted Double Pendulum","environmentKey":"inverted_double_pendulum","reward":9360,"seed":42,"renderedAt":"2026-02-10 05:46:35","filename":"T2_inverted_double_pendulum_BestTrial_20260210_054635_Seed42_Rew9360.html","url":"Rendered/sep-MTES-KG/T2_inverted_double_pendulum_BestTrial_20260210_054635_Seed42_Rew9360.html"},{"id":"Rendered/sep-MTES-KG/T3_reacher_BestTrial_20260209_134643_Seed42_Rew-37.html","algorithm":"MTES-KG","task":3,"environment":"Reacher","environmentKey":"reacher","reward":-37,"seed":42,"renderedAt":"2026-02-09 13:46:43","filename":"T3_reacher_BestTrial_20260209_134643_Seed42_Rew-37.html","url":"Rendered/sep-MTES-KG/T3_reacher_BestTrial_20260209_134643_Seed42_Rew-37.html"},{"id":"Rendered/sep-MTES-KG/T4_pusher_BestTrial_20260209_215220_Seed42_Rew-151.html","algorithm":"MTES-KG","task":4,"environment":"Pusher","environmentKey":"pusher","reward":-151,"seed":42,"renderedAt":"2026-02-09 21:52:20","filename":"T4_pusher_BestTrial_20260209_215220_Seed42_Rew-151.html","url":"Rendered/sep-MTES-KG/T4_pusher_BestTrial_20260209_215220_Seed42_Rew-151.html"},{"id":"Rendered/sep-MTES-KG/T5_swimmer_BestTrial_20260209_215220_Seed42_Rew368.html","algorithm":"MTES-KG","task":5,"environment":"Swimmer","environmentKey":"swimmer","reward":368,"seed":42,"renderedAt":"2026-02-09 21:52:20","filename":"T5_swimmer_BestTrial_20260209_215220_Seed42_Rew368.html","url":"Rendered/sep-MTES-KG/T5_swimmer_BestTrial_20260209_215220_Seed42_Rew368.html"},{"id":"Rendered/sep-MTES-KG/T6_halfcheetah_BestTrial_20260209_134643_Seed42_Rew14129.html","algorithm":"MTES-KG","task":6,"environment":"HalfCheetah","environmentKey":"halfcheetah","reward":14129,"seed":42,"renderedAt":"2026-02-09 13:46:43","filename":"T6_halfcheetah_BestTrial_20260209_134643_Seed42_Rew14129.html","url":"Rendered/sep-MTES-KG/T6_halfcheetah_BestTrial_20260209_134643_Seed42_Rew14129.html"},{"id":"Rendered/sep-MTES-KG/T7_hopper_BestTrial_20260210_135052_Seed42_Rew3105.html","algorithm":"MTES-KG","task":7,"environment":"Hopper","environmentKey":"hopper","reward":3105,"seed":42,"renderedAt":"2026-02-10 13:50:52","filename":"T7_hopper_BestTrial_20260210_135052_Seed42_Rew3105.html","url":"Rendered/sep-MTES-KG/T7_hopper_BestTrial_20260210_135052_Seed42_Rew3105.html"},{"id":"Rendered/sep-MTES-KG/T8_walker2d_BestTrial_20260210_054635_Seed42_Rew4291.html","algorithm":"MTES-KG","task":8,"environment":"Walker2d","environmentKey":"walker2d","reward":4291,"seed":42,"renderedAt":"2026-02-10 05:46:35","filename":"T8_walker2d_BestTrial_20260210_054635_Seed42_Rew4291.html","url":"Rendered/sep-MTES-KG/T8_walker2d_BestTrial_20260210_054635_Seed42_Rew4291.html"},{"id":"Rendered/sep-MTES-KG/T9_ant_BestTrial_20260209_134643_Seed42_Rew2134.html","algorithm":"MTES-KG","task":9,"environment":"Ant","environmentKey":"ant","reward":2134,"seed":42,"renderedAt":"2026-02-09 13:46:43","filename":"T9_ant_BestTrial_20260209_134643_Seed42_Rew2134.html","url":"Rendered/sep-MTES-KG/T9_ant_BestTrial_20260209_134643_Seed42_Rew2134.html"},{"id":"Rendered/sep-MTES-KG/T10_humanoid_BestTrial_20260209_215220_Seed42_Rew550.html","algorithm":"MTES-KG","task":10,"environment":"Humanoid","environmentKey":"humanoid","reward":550,"seed":42,"renderedAt":"2026-02-09 21:52:20","filename":"T10_humanoid_BestTrial_20260209_215220_Seed42_Rew550.html","url":"Rendered/sep-MTES-KG/T10_humanoid_BestTrial_20260209_215220_Seed42_Rew550.html"},{"id":"Rendered/sep-SBCMAES/T1_inverted_pendulum_BestTrial_20260212_155405_Seed42_Rew1000.html","algorithm":"SBCMAES","task":1,"environment":"Inverted Pendulum","environmentKey":"inverted_pendulum","reward":1000,"seed":42,"renderedAt":"2026-02-12 15:54:05","filename":"T1_inverted_pendulum_BestTrial_20260212_155405_Seed42_Rew1000.html","url":"Rendered/sep-SBCMAES/T1_inverted_pendulum_BestTrial_20260212_155405_Seed42_Rew1000.html"},{"id":"Rendered/sep-SBCMAES/T2_inverted_double_pendulum_BestTrial_20260211_230317_Seed42_Rew9360.html","algorithm":"SBCMAES","task":2,"environment":"Inverted Double Pendulum","environmentKey":"inverted_double_pendulum","reward":9360,"seed":42,"renderedAt":"2026-02-11 23:03:17","filename":"T2_inverted_double_pendulum_BestTrial_20260211_230317_Seed42_Rew9360.html","url":"Rendered/sep-SBCMAES/T2_inverted_double_pendulum_BestTrial_20260211_230317_Seed42_Rew9360.html"},{"id":"Rendered/sep-SBCMAES/T3_reacher_BestTrial_20260211_230317_Seed42_Rew-60.html","algorithm":"SBCMAES","task":3,"environment":"Reacher","environmentKey":"reacher","reward":-60,"seed":42,"renderedAt":"2026-02-11 23:03:17","filename":"T3_reacher_BestTrial_20260211_230317_Seed42_Rew-60.html","url":"Rendered/sep-SBCMAES/T3_reacher_BestTrial_20260211_230317_Seed42_Rew-60.html"},{"id":"Rendered/sep-SBCMAES/T4_pusher_BestTrial_20260211_230317_Seed42_Rew-330.html","algorithm":"SBCMAES","task":4,"environment":"Pusher","environmentKey":"pusher","reward":-330,"seed":42,"renderedAt":"2026-02-11 23:03:17","filename":"T4_pusher_BestTrial_20260211_230317_Seed42_Rew-330.html","url":"Rendered/sep-SBCMAES/T4_pusher_BestTrial_20260211_230317_Seed42_Rew-330.html"},{"id":"Rendered/sep-SBCMAES/T5_swimmer_BestTrial_20260211_143316_Seed42_Rew365.html","algorithm":"SBCMAES","task":5,"environment":"Swimmer","environmentKey":"swimmer","reward":365,"seed":42,"renderedAt":"2026-02-11 14:33:16","filename":"T5_swimmer_BestTrial_20260211_143316_Seed42_Rew365.html","url":"Rendered/sep-SBCMAES/T5_swimmer_BestTrial_20260211_143316_Seed42_Rew365.html"},{"id":"Rendered/sep-SBCMAES/T6_halfcheetah_BestTrial_20260211_061203_Seed42_Rew10514.html","algorithm":"SBCMAES","task":6,"environment":"HalfCheetah","environmentKey":"halfcheetah","reward":10514,"seed":42,"renderedAt":"2026-02-11 06:12:03","filename":"T6_halfcheetah_BestTrial_20260211_061203_Seed42_Rew10514.html","url":"Rendered/sep-SBCMAES/T6_halfcheetah_BestTrial_20260211_061203_Seed42_Rew10514.html"},{"id":"Rendered/sep-SBCMAES/T7_hopper_BestTrial_20260211_143316_Seed42_Rew3623.html","algorithm":"SBCMAES","task":7,"environment":"Hopper","environmentKey":"hopper","reward":3623,"seed":42,"renderedAt":"2026-02-11 14:33:16","filename":"T7_hopper_BestTrial_20260211_143316_Seed42_Rew3623.html","url":"Rendered/sep-SBCMAES/T7_hopper_BestTrial_20260211_143316_Seed42_Rew3623.html"},{"id":"Rendered/sep-SBCMAES/T8_walker2d_BestTrial_20260211_061203_Seed42_Rew3926.html","algorithm":"SBCMAES","task":8,"environment":"Walker2d","environmentKey":"walker2d","reward":3926,"seed":42,"renderedAt":"2026-02-11 06:12:03","filename":"T8_walker2d_BestTrial_20260211_061203_Seed42_Rew3926.html","url":"Rendered/sep-SBCMAES/T8_walker2d_BestTrial_20260211_061203_Seed42_Rew3926.html"},{"id":"Rendered/sep-SBCMAES/T9_ant_BestTrial_20260211_230317_Seed42_Rew1306.html","algorithm":"SBCMAES","task":9,"environment":"Ant","environmentKey":"ant","reward":1306,"seed":42,"renderedAt":"2026-02-11 23:03:17","filename":"T9_ant_BestTrial_20260211_230317_Seed42_Rew1306.html","url":"Rendered/sep-SBCMAES/T9_ant_BestTrial_20260211_230317_Seed42_Rew1306.html"},{"id":"Rendered/sep-SBCMAES/T10_humanoid_BestTrial_20260212_072222_Seed42_Rew462.html","algorithm":"SBCMAES","task":10,"environment":"Humanoid","environmentKey":"humanoid","reward":462,"seed":42,"renderedAt":"2026-02-12 07:22:22","filename":"T10_humanoid_BestTrial_20260212_072222_Seed42_Rew462.html","url":"Rendered/sep-SBCMAES/T10_humanoid_BestTrial_20260212_072222_Seed42_Rew462.html"},{"id":"Rendered/OpenAI-ES/T1_inverted_pendulum_BestTrial_20260214_030547_Seed42_Rew1000.html","algorithm":"OpenAI-ES","task":1,"environment":"Inverted Pendulum","environmentKey":"inverted_pendulum","reward":1000,"seed":42,"renderedAt":"2026-02-14 03:05:47","filename":"T1_inverted_pendulum_BestTrial_20260214_030547_Seed42_Rew1000.html","url":"Rendered/OpenAI-ES/T1_inverted_pendulum_BestTrial_20260214_030547_Seed42_Rew1000.html"},{"id":"Rendered/OpenAI-ES/T2_inverted_double_pendulum_BestTrial_20260213_181158_Seed42_Rew9360.html","algorithm":"OpenAI-ES","task":2,"environment":"Inverted Double Pendulum","environmentKey":"inverted_double_pendulum","reward":9360,"seed":42,"renderedAt":"2026-02-13 18:11:58","filename":"T2_inverted_double_pendulum_BestTrial_20260213_181158_Seed42_Rew9360.html","url":"Rendered/OpenAI-ES/T2_inverted_double_pendulum_BestTrial_20260213_181158_Seed42_Rew9360.html"},{"id":"Rendered/OpenAI-ES/T3_reacher_BestTrial_20260213_091040_Seed42_Rew-59.html","algorithm":"OpenAI-ES","task":3,"environment":"Reacher","environmentKey":"reacher","reward":-59,"seed":42,"renderedAt":"2026-02-13 09:10:40","filename":"T3_reacher_BestTrial_20260213_091040_Seed42_Rew-59.html","url":"Rendered/OpenAI-ES/T3_reacher_BestTrial_20260213_091040_Seed42_Rew-59.html"},{"id":"Rendered/OpenAI-ES/T4_pusher_BestTrial_20260213_005515_Seed42_Rew-429.html","algorithm":"OpenAI-ES","task":4,"environment":"Pusher","environmentKey":"pusher","reward":-429,"seed":42,"renderedAt":"2026-02-13 00:55:15","filename":"T4_pusher_BestTrial_20260213_005515_Seed42_Rew-429.html","url":"Rendered/OpenAI-ES/T4_pusher_BestTrial_20260213_005515_Seed42_Rew-429.html"},{"id":"Rendered/OpenAI-ES/T5_swimmer_BestTrial_20260213_005515_Seed42_Rew371.html","algorithm":"OpenAI-ES","task":5,"environment":"Swimmer","environmentKey":"swimmer","reward":371,"seed":42,"renderedAt":"2026-02-13 00:55:15","filename":"T5_swimmer_BestTrial_20260213_005515_Seed42_Rew371.html","url":"Rendered/OpenAI-ES/T5_swimmer_BestTrial_20260213_005515_Seed42_Rew371.html"},{"id":"Rendered/OpenAI-ES/T6_halfcheetah_BestTrial_20260213_091040_Seed42_Rew15594.html","algorithm":"OpenAI-ES","task":6,"environment":"HalfCheetah","environmentKey":"halfcheetah","reward":15594,"seed":42,"renderedAt":"2026-02-13 09:10:40","filename":"T6_halfcheetah_BestTrial_20260213_091040_Seed42_Rew15594.html","url":"Rendered/OpenAI-ES/T6_halfcheetah_BestTrial_20260213_091040_Seed42_Rew15594.html"},{"id":"Rendered/OpenAI-ES/T7_hopper_BestTrial_20260213_181158_Seed42_Rew3864.html","algorithm":"OpenAI-ES","task":7,"environment":"Hopper","environmentKey":"hopper","reward":3864,"seed":42,"renderedAt":"2026-02-13 18:11:58","filename":"T7_hopper_BestTrial_20260213_181158_Seed42_Rew3864.html","url":"Rendered/OpenAI-ES/T7_hopper_BestTrial_20260213_181158_Seed42_Rew3864.html"},{"id":"Rendered/OpenAI-ES/T8_walker2d_BestTrial_20260213_091040_Seed42_Rew6877.html","algorithm":"OpenAI-ES","task":8,"environment":"Walker2d","environmentKey":"walker2d","reward":6877,"seed":42,"renderedAt":"2026-02-13 09:10:40","filename":"T8_walker2d_BestTrial_20260213_091040_Seed42_Rew6877.html","url":"Rendered/OpenAI-ES/T8_walker2d_BestTrial_20260213_091040_Seed42_Rew6877.html"},{"id":"Rendered/OpenAI-ES/T9_ant_BestTrial_20260214_030547_Seed42_Rew836.html","algorithm":"OpenAI-ES","task":9,"environment":"Ant","environmentKey":"ant","reward":836,"seed":42,"renderedAt":"2026-02-14 03:05:47","filename":"T9_ant_BestTrial_20260214_030547_Seed42_Rew836.html","url":"Rendered/OpenAI-ES/T9_ant_BestTrial_20260214_030547_Seed42_Rew836.html"},{"id":"Rendered/OpenAI-ES/T10_humanoid_BestTrial_20260213_091040_Seed42_Rew520.html","algorithm":"OpenAI-ES","task":10,"environment":"Humanoid","environmentKey":"humanoid","reward":520,"seed":42,"renderedAt":"2026-02-13 09:10:40","filename":"T10_humanoid_BestTrial_20260213_091040_Seed42_Rew520.html","url":"Rendered/OpenAI-ES/T10_humanoid_BestTrial_20260213_091040_Seed42_Rew520.html"},{"id":"Rendered/wo-meta/T1_inverted_pendulum_BestTrial_20260215_152425_Seed42_Rew1000.html","algorithm":"wo-meta","task":1,"environment":"Inverted Pendulum","environmentKey":"inverted_pendulum","reward":1000,"seed":42,"renderedAt":"2026-02-15 15:24:25","filename":"T1_inverted_pendulum_BestTrial_20260215_152425_Seed42_Rew1000.html","url":"Rendered/wo-meta/T1_inverted_pendulum_BestTrial_20260215_152425_Seed42_Rew1000.html"},{"id":"Rendered/wo-meta/T2_inverted_double_pendulum_BestTrial_20260215_062715_Seed42_Rew9360.html","algorithm":"wo-meta","task":2,"environment":"Inverted Double Pendulum","environmentKey":"inverted_double_pendulum","reward":9360,"seed":42,"renderedAt":"2026-02-15 06:27:15","filename":"T2_inverted_double_pendulum_BestTrial_20260215_062715_Seed42_Rew9360.html","url":"Rendered/wo-meta/T2_inverted_double_pendulum_BestTrial_20260215_062715_Seed42_Rew9360.html"},{"id":"Rendered/wo-meta/T3_reacher_BestTrial_20260214_213659_Seed42_Rew-61.html","algorithm":"wo-meta","task":3,"environment":"Reacher","environmentKey":"reacher","reward":-61,"seed":42,"renderedAt":"2026-02-14 21:36:59","filename":"T3_reacher_BestTrial_20260214_213659_Seed42_Rew-61.html","url":"Rendered/wo-meta/T3_reacher_BestTrial_20260214_213659_Seed42_Rew-61.html"},{"id":"Rendered/wo-meta/T4_pusher_BestTrial_20260214_213659_Seed42_Rew-249.html","algorithm":"wo-meta","task":4,"environment":"Pusher","environmentKey":"pusher","reward":-249,"seed":42,"renderedAt":"2026-02-14 21:36:59","filename":"T4_pusher_BestTrial_20260214_213659_Seed42_Rew-249.html","url":"Rendered/wo-meta/T4_pusher_BestTrial_20260214_213659_Seed42_Rew-249.html"},{"id":"Rendered/wo-meta/T5_swimmer_BestTrial_20260216_000323_Seed42_Rew369.html","algorithm":"wo-meta","task":5,"environment":"Swimmer","environmentKey":"swimmer","reward":369,"seed":42,"renderedAt":"2026-02-16 00:03:23","filename":"T5_swimmer_BestTrial_20260216_000323_Seed42_Rew369.html","url":"Rendered/wo-meta/T5_swimmer_BestTrial_20260216_000323_Seed42_Rew369.html"},{"id":"Rendered/wo-meta/T6_halfcheetah_BestTrial_20260216_081920_Seed42_Rew7462.html","algorithm":"wo-meta","task":6,"environment":"HalfCheetah","environmentKey":"halfcheetah","reward":7462,"seed":42,"renderedAt":"2026-02-16 08:19:20","filename":"T6_halfcheetah_BestTrial_20260216_081920_Seed42_Rew7462.html","url":"Rendered/wo-meta/T6_halfcheetah_BestTrial_20260216_081920_Seed42_Rew7462.html"},{"id":"Rendered/wo-meta/T7_hopper_BestTrial_20260215_152425_Seed42_Rew3525.html","algorithm":"wo-meta","task":7,"environment":"Hopper","environmentKey":"hopper","reward":3525,"seed":42,"renderedAt":"2026-02-15 15:24:25","filename":"T7_hopper_BestTrial_20260215_152425_Seed42_Rew3525.html","url":"Rendered/wo-meta/T7_hopper_BestTrial_20260215_152425_Seed42_Rew3525.html"},{"id":"Rendered/wo-meta/T8_walker2d_BestTrial_20260214_213659_Seed42_Rew4652.html","algorithm":"wo-meta","task":8,"environment":"Walker2d","environmentKey":"walker2d","reward":4652,"seed":42,"renderedAt":"2026-02-14 21:36:59","filename":"T8_walker2d_BestTrial_20260214_213659_Seed42_Rew4652.html","url":"Rendered/wo-meta/T8_walker2d_BestTrial_20260214_213659_Seed42_Rew4652.html"},{"id":"Rendered/wo-meta/T9_ant_BestTrial_20260216_000323_Seed42_Rew1509.html","algorithm":"wo-meta","task":9,"environment":"Ant","environmentKey":"ant","reward":1509,"seed":42,"renderedAt":"2026-02-16 00:03:23","filename":"T9_ant_BestTrial_20260216_000323_Seed42_Rew1509.html","url":"Rendered/wo-meta/T9_ant_BestTrial_20260216_000323_Seed42_Rew1509.html"},{"id":"Rendered/wo-meta/T10_humanoid_BestTrial_20260216_081920_Seed42_Rew473.html","algorithm":"wo-meta","task":10,"environment":"Humanoid","environmentKey":"humanoid","reward":473,"seed":42,"renderedAt":"2026-02-16 08:19:20","filename":"T10_humanoid_BestTrial_20260216_081920_Seed42_Rew473.html","url":"Rendered/wo-meta/T10_humanoid_BestTrial_20260216_081920_Seed42_Rew473.html"},{"id":"Rendered/wo-transfer/T1_inverted_pendulum_BestTrial_20260222_182755_Seed42_Rew1000.html","algorithm":"wo-transfer","task":1,"environment":"Inverted Pendulum","environmentKey":"inverted_pendulum","reward":1000,"seed":42,"renderedAt":"2026-02-22 18:27:55","filename":"T1_inverted_pendulum_BestTrial_20260222_182755_Seed42_Rew1000.html","url":"Rendered/wo-transfer/T1_inverted_pendulum_BestTrial_20260222_182755_Seed42_Rew1000.html"},{"id":"Rendered/wo-transfer/T2_inverted_double_pendulum_BestTrial_20260223_101137_Seed42_Rew9360.html","algorithm":"wo-transfer","task":2,"environment":"Inverted Double Pendulum","environmentKey":"inverted_double_pendulum","reward":9360,"seed":42,"renderedAt":"2026-02-23 10:11:37","filename":"T2_inverted_double_pendulum_BestTrial_20260223_101137_Seed42_Rew9360.html","url":"Rendered/wo-transfer/T2_inverted_double_pendulum_BestTrial_20260223_101137_Seed42_Rew9360.html"},{"id":"Rendered/wo-transfer/T3_reacher_BestTrial_20260222_182755_Seed42_Rew-45.html","algorithm":"wo-transfer","task":3,"environment":"Reacher","environmentKey":"reacher","reward":-45,"seed":42,"renderedAt":"2026-02-22 18:27:55","filename":"T3_reacher_BestTrial_20260222_182755_Seed42_Rew-45.html","url":"Rendered/wo-transfer/T3_reacher_BestTrial_20260222_182755_Seed42_Rew-45.html"},{"id":"Rendered/wo-transfer/T4_pusher_BestTrial_20260223_101137_Seed42_Rew-128.html","algorithm":"wo-transfer","task":4,"environment":"Pusher","environmentKey":"pusher","reward":-128,"seed":42,"renderedAt":"2026-02-23 10:11:37","filename":"T4_pusher_BestTrial_20260223_101137_Seed42_Rew-128.html","url":"Rendered/wo-transfer/T4_pusher_BestTrial_20260223_101137_Seed42_Rew-128.html"},{"id":"Rendered/wo-transfer/T5_swimmer_BestTrial_20260223_022210_Seed42_Rew370.html","algorithm":"wo-transfer","task":5,"environment":"Swimmer","environmentKey":"swimmer","reward":370,"seed":42,"renderedAt":"2026-02-23 02:22:10","filename":"T5_swimmer_BestTrial_20260223_022210_Seed42_Rew370.html","url":"Rendered/wo-transfer/T5_swimmer_BestTrial_20260223_022210_Seed42_Rew370.html"},{"id":"Rendered/wo-transfer/T6_halfcheetah_BestTrial_20260223_101137_Seed42_Rew7941.html","algorithm":"wo-transfer","task":6,"environment":"HalfCheetah","environmentKey":"halfcheetah","reward":7941,"seed":42,"renderedAt":"2026-02-23 10:11:37","filename":"T6_halfcheetah_BestTrial_20260223_101137_Seed42_Rew7941.html","url":"Rendered/wo-transfer/T6_halfcheetah_BestTrial_20260223_101137_Seed42_Rew7941.html"},{"id":"Rendered/wo-transfer/T7_hopper_BestTrial_20260224_015427_Seed42_Rew3576.html","algorithm":"wo-transfer","task":7,"environment":"Hopper","environmentKey":"hopper","reward":3576,"seed":42,"renderedAt":"2026-02-24 01:54:27","filename":"T7_hopper_BestTrial_20260224_015427_Seed42_Rew3576.html","url":"Rendered/wo-transfer/T7_hopper_BestTrial_20260224_015427_Seed42_Rew3576.html"},{"id":"Rendered/wo-transfer/T8_walker2d_BestTrial_20260223_022210_Seed42_Rew6685.html","algorithm":"wo-transfer","task":8,"environment":"Walker2d","environmentKey":"walker2d","reward":6685,"seed":42,"renderedAt":"2026-02-23 02:22:10","filename":"T8_walker2d_BestTrial_20260223_022210_Seed42_Rew6685.html","url":"Rendered/wo-transfer/T8_walker2d_BestTrial_20260223_022210_Seed42_Rew6685.html"},{"id":"Rendered/wo-transfer/T9_ant_BestTrial_20260223_022210_Seed42_Rew2461.html","algorithm":"wo-transfer","task":9,"environment":"Ant","environmentKey":"ant","reward":2461,"seed":42,"renderedAt":"2026-02-23 02:22:10","filename":"T9_ant_BestTrial_20260223_022210_Seed42_Rew2461.html","url":"Rendered/wo-transfer/T9_ant_BestTrial_20260223_022210_Seed42_Rew2461.html"},{"id":"Rendered/wo-transfer/T10_humanoid_BestTrial_20260222_182755_Seed42_Rew689.html","algorithm":"wo-transfer","task":10,"environment":"Humanoid","environmentKey":"humanoid","reward":689,"seed":42,"renderedAt":"2026-02-22 18:27:55","filename":"T10_humanoid_BestTrial_20260222_182755_Seed42_Rew689.html","url":"Rendered/wo-transfer/T10_humanoid_BestTrial_20260222_182755_Seed42_Rew689.html"},{"id":"Rendered/wo-similarity/T1_inverted_pendulum_BestTrial_20260225_131159_Seed42_Rew1000.html","algorithm":"wo-similarity","task":1,"environment":"Inverted Pendulum","environmentKey":"inverted_pendulum","reward":1000,"seed":42,"renderedAt":"2026-02-25 13:11:59","filename":"T1_inverted_pendulum_BestTrial_20260225_131159_Seed42_Rew1000.html","url":"Rendered/wo-similarity/T1_inverted_pendulum_BestTrial_20260225_131159_Seed42_Rew1000.html"},{"id":"Rendered/wo-similarity/T2_inverted_double_pendulum_BestTrial_20260225_210501_Seed42_Rew9360.html","algorithm":"wo-similarity","task":2,"environment":"Inverted Double Pendulum","environmentKey":"inverted_double_pendulum","reward":9360,"seed":42,"renderedAt":"2026-02-25 21:05:01","filename":"T2_inverted_double_pendulum_BestTrial_20260225_210501_Seed42_Rew9360.html","url":"Rendered/wo-similarity/T2_inverted_double_pendulum_BestTrial_20260225_210501_Seed42_Rew9360.html"},{"id":"Rendered/wo-similarity/T3_reacher_BestTrial_20260224_104053_Seed42_Rew-21.html","algorithm":"wo-similarity","task":3,"environment":"Reacher","environmentKey":"reacher","reward":-21,"seed":42,"renderedAt":"2026-02-24 10:40:53","filename":"T3_reacher_BestTrial_20260224_104053_Seed42_Rew-21.html","url":"Rendered/wo-similarity/T3_reacher_BestTrial_20260224_104053_Seed42_Rew-21.html"},{"id":"Rendered/wo-similarity/T4_pusher_BestTrial_20260224_104053_Seed42_Rew-135.html","algorithm":"wo-similarity","task":4,"environment":"Pusher","environmentKey":"pusher","reward":-135,"seed":42,"renderedAt":"2026-02-24 10:40:53","filename":"T4_pusher_BestTrial_20260224_104053_Seed42_Rew-135.html","url":"Rendered/wo-similarity/T4_pusher_BestTrial_20260224_104053_Seed42_Rew-135.html"},{"id":"Rendered/wo-similarity/T5_swimmer_BestTrial_20260225_210501_Seed42_Rew370.html","algorithm":"wo-similarity","task":5,"environment":"Swimmer","environmentKey":"swimmer","reward":370,"seed":42,"renderedAt":"2026-02-25 21:05:01","filename":"T5_swimmer_BestTrial_20260225_210501_Seed42_Rew370.html","url":"Rendered/wo-similarity/T5_swimmer_BestTrial_20260225_210501_Seed42_Rew370.html"},{"id":"Rendered/wo-similarity/T6_halfcheetah_BestTrial_20260224_195315_Seed42_Rew7456.html","algorithm":"wo-similarity","task":6,"environment":"HalfCheetah","environmentKey":"halfcheetah","reward":7456,"seed":42,"renderedAt":"2026-02-24 19:53:15","filename":"T6_halfcheetah_BestTrial_20260224_195315_Seed42_Rew7456.html","url":"Rendered/wo-similarity/T6_halfcheetah_BestTrial_20260224_195315_Seed42_Rew7456.html"},{"id":"Rendered/wo-similarity/T7_hopper_BestTrial_20260225_131159_Seed42_Rew3704.html","algorithm":"wo-similarity","task":7,"environment":"Hopper","environmentKey":"hopper","reward":3704,"seed":42,"renderedAt":"2026-02-25 13:11:59","filename":"T7_hopper_BestTrial_20260225_131159_Seed42_Rew3704.html","url":"Rendered/wo-similarity/T7_hopper_BestTrial_20260225_131159_Seed42_Rew3704.html"},{"id":"Rendered/wo-similarity/T8_walker2d_BestTrial_20260224_195315_Seed42_Rew6600.html","algorithm":"wo-similarity","task":8,"environment":"Walker2d","environmentKey":"walker2d","reward":6600,"seed":42,"renderedAt":"2026-02-24 19:53:15","filename":"T8_walker2d_BestTrial_20260224_195315_Seed42_Rew6600.html","url":"Rendered/wo-similarity/T8_walker2d_BestTrial_20260224_195315_Seed42_Rew6600.html"},{"id":"Rendered/wo-similarity/T9_ant_BestTrial_20260225_210501_Seed42_Rew2961.html","algorithm":"wo-similarity","task":9,"environment":"Ant","environmentKey":"ant","reward":2961,"seed":42,"renderedAt":"2026-02-25 21:05:01","filename":"T9_ant_BestTrial_20260225_210501_Seed42_Rew2961.html","url":"Rendered/wo-similarity/T9_ant_BestTrial_20260225_210501_Seed42_Rew2961.html"},{"id":"Rendered/wo-similarity/T10_humanoid_BestTrial_20260225_210501_Seed42_Rew589.html","algorithm":"wo-similarity","task":10,"environment":"Humanoid","environmentKey":"humanoid","reward":589,"seed":42,"renderedAt":"2026-02-25 21:05:01","filename":"T10_humanoid_BestTrial_20260225_210501_Seed42_Rew589.html","url":"Rendered/wo-similarity/T10_humanoid_BestTrial_20260225_210501_Seed42_Rew589.html"}];
+    var algorithmOrder = ['GemNES', 'SNES', 'LES', 'TNG-SNES', 'MES-RET', 'MTES-KG', 'SBCMAES', 'OpenAI-ES', 'wo-meta', 'wo-transfer', 'wo-similarity'];
+    var activeAlgorithm = 'GemNES';
+    var selectedId = '';
+
+    var results = document.getElementById('results');
+    var filters = document.getElementById('filters');
+    var search = document.getElementById('search');
+    var frame = document.getElementById('policyFrame');
+    var title = document.getElementById('viewerTitle');
+    var meta = document.getElementById('viewerMeta');
+    var hint = document.getElementById('hint');
+
+    document.getElementById('totalCount').textContent = items.length;
+
+    function makeFilters() {
+      filters.innerHTML = '';
+      algorithmOrder.forEach(function (algorithm) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'filter' + (algorithm === activeAlgorithm ? ' active' : '');
+        button.textContent = algorithm;
+        button.addEventListener('click', function () {
+          activeAlgorithm = algorithm;
+          selectedId = '';
+          var algorithmItems = items.filter(function (item) { return item.algorithm === algorithm; });
+          makeFilters();
+          renderList();
+          if (algorithmItems.length) {
+            selectItem(algorithmItems[0]);
+          } else {
+            frame.src = 'about:blank';
+            title.textContent = algorithm;
+            meta.textContent = 'No policy renders configured for ' + algorithm;
+          }
+        });
+        filters.appendChild(button);
+      });
+    }
+
+    function filteredItems() {
+      var query = search.value.trim().toLowerCase();
+      return items.filter(function (item) {
+        var algorithmMatch = item.algorithm === activeAlgorithm;
+        var haystack = [item.algorithm, item.environment, item.environmentKey, 'T' + item.task, item.reward, item.seed].join(' ').toLowerCase();
+        return algorithmMatch && (!query || haystack.indexOf(query) !== -1);
+      });
+    }
+
+    function selectItem(item) {
+      selectedId = item.id;
+      frame.removeAttribute('srcdoc');
+      frame.src = item.url;
+      title.textContent = item.algorithm + ' · T' + item.task + ' ' + item.environment;
+      meta.textContent = 'Reward ' + item.reward + ' · Seed ' + item.seed + ' · ' + item.renderedAt;
+      hint.style.opacity = '1';
+      renderList();
+      window.setTimeout(function () { hint.style.opacity = '.15'; }, 3500);
+    }
+
+    function renderList() {
+      var shown = filteredItems();
+      document.getElementById('visibleCount').textContent = shown.length;
+      results.innerHTML = '';
+
+      if (!shown.length) {
+        var empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = search.value.trim()
+          ? 'No matching policies'
+          : 'No policies configured for ' + activeAlgorithm;
+        results.appendChild(empty);
+        return;
+      }
+
+      shown.forEach(function (item) {
+        var card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'card' + (item.id === selectedId ? ' selected' : '');
+        card.addEventListener('click', function () { selectItem(item); });
+
+        var task = document.createElement('div');
+        task.className = 'task';
+        task.textContent = 'T' + item.task;
+
+        var center = document.createElement('div');
+        var cardTitle = document.createElement('div');
+        cardTitle.className = 'card-title';
+        cardTitle.textContent = item.environment;
+        var cardMeta = document.createElement('div');
+        cardMeta.className = 'card-meta';
+        cardMeta.textContent = item.algorithm + ' · Seed ' + item.seed;
+        center.appendChild(cardTitle);
+        center.appendChild(cardMeta);
+
+        var reward = document.createElement('div');
+        reward.className = 'reward';
+        reward.textContent = item.reward;
+
+        card.appendChild(task);
+        card.appendChild(center);
+        card.appendChild(reward);
+        results.appendChild(card);
+      });
+    }
+
+    search.addEventListener('input', renderList);
+    makeFilters();
+    renderList();
+    if (items.length) selectItem(items[0]);
+  </script>
+</body>
+</html>
