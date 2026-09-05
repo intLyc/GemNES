@@ -11,7 +11,6 @@ properties (Access = public)
             'reacher', 'pusher', 'swimmer', ...
             'halfcheetah', 'hopper', 'walker2d', ...
             'ant', 'humanoid'};
-            % 150 * 1000 can 5000 in human
 
     % Welford statistics storage
     ObsMean = {};
@@ -26,7 +25,10 @@ end
 methods
     function Prob = MaT_Brax(varargin)
         Prob = Prob@Problem(varargin);
-        Prob.maxFE = 10 * 50 * 1000;
+        % Paper setting: 50 samples per task update and 50,000 function
+        % evaluations per task (500,000 total over the ten tasks).
+        Prob.N = 50;
+        Prob.maxFE = Prob.T * 50000;
         Prob.ReEvalBest = true;
         Prob.Bounded = false;
     end

@@ -1,6 +1,11 @@
 classdef GemNES < Algorithm
 % <Many-task> <Single-objective> <None>
 % Consensus Accelerates Evolution: Black-Box Many-Task Optimization via Information-Geometric Consensus
+%
+% For more than maxGroupSize tasks, balanced contiguous task groups are
+% formed in arrival order. Each group maintains an independent meta-policy
+% and transfers gradients only among its own tasks. MToP evaluation and
+% result bookkeeping continue to use the original task indices.
 
 properties (SetAccess = public)
     % --- Hyperparameters ---

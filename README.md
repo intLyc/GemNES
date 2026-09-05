@@ -12,6 +12,14 @@ The gallery includes policies produced by GemNES, comparison algorithms, and abl
 
 GemNES is an online meta-black-box optimizer for many-task optimization. It combines global consensus for adapting task-level controls with local consensus for aggregating aligned evolution-strategy gradients. It requires neither objective gradients nor offline meta-training.
 
+For more than 100 tasks, GemNES partitions tasks into balanced contiguous groups in task-arrival order. Each group contains at most 100 tasks and maintains an independent meta-policy and task states. The cap is controlled by `maxGroupSize` and is only intended for very large task sets; all experiments with at most 100 tasks use a single coordination group.
+
+## Repository Contents
+
+- `GemNES.m`: the complete GemNES implementation, including bounded task grouping.
+- `MaT-Brax/`: the Brax-MuJoCo policy-search problem and MATLAB-Python evaluation bridge.
+- `Rendered/` and `RENDERED_POLICIES.html`: representative trained policies from GemNES, baselines, and ablations.
+
 ## Requirements
 
 - MATLAB R2022b or later
@@ -55,4 +63,25 @@ The same algorithm and problem can also be selected in the MToP graphical interf
 
 ## MaT-Brax Benchmark
 
-MaT-Brax contains ten policy-search tasks: Ant, HalfCheetah, Hopper, Humanoid, HumanoidStandup, InvertedDoublePendulum, InvertedPendulum, Pusher, Reacher, and Walker2d. By default, each policy uses a four-layer MLP with 32 hidden units per layer, five rollout evaluations, and a maximum of 500,000 function evaluations.
+MaT-Brax contains the following ten policy-search tasks in the order used in the paper:
+
+1. InvertedPendulum
+2. InvertedDoublePendulum
+3. Reacher
+4. Pusher
+5. Swimmer
+6. HalfCheetah
+7. Hopper
+8. Walker2d
+9. Ant
+10. Humanoid
+
+The paper configuration uses a four-hidden-layer MLP with 32 units per layer and `tanh` activations. Each task update draws 50 policy samples. One function evaluation is the mean cumulative reward of one policy over five independent rollouts, each with a maximum horizon of 1,000 environment steps.
+
+MToP records `maxFE` across all tasks. The configured budget is therefore **500,000 total function evaluations across the ten tasks**, corresponding to **50,000 function evaluations per task**. Both sampled policies and incumbent reevaluations count toward this shared threshold. Since every function evaluation averages five rollouts, the nominal budget corresponds to 2,500,000 rollout episodes. The policy-search results in the paper use 10 independent runs.
+
+## Other Paper Benchmarks and Baselines
+
+The remaining evolutionary comparison algorithms used in the paper are provided by MToP: SNES, LES, TNG-SNES, MES-RET, MTES-KG, SBCMAES, OpenAI-ES, BoKTDE, EMaTO-MKT, and ABOM. The CEC19-MaTSO and WCCI22-MaTSO synthetic benchmarks and the PKACP task-scale benchmark are also provided by MToP and are not duplicated in this repository.
+
+PPO and SAC are the gradient-based reinforcement-learning references and use the implementations supplied by Brax under their method-specific environment-timestep budgets.

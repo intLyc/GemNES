@@ -78,7 +78,7 @@ def welford_update_jax(carry_stats, new_batch_obs):
     n_a, mean_a, m2_a = carry_stats
 
     # Calculate stats for the new batch (Set B)
-    n_b = new_batch_obs.shape[0]  # Usually population size
+    n_b = new_batch_obs.shape[0]  # Number of observations in this sample batch
     mean_b = jnp.mean(new_batch_obs, axis=0)
     # M2_b = sum((x - mean_b)^2)
     m2_b = jnp.sum((new_batch_obs - mean_b) ** 2, axis=0)

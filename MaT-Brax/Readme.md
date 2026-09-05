@@ -1,34 +1,52 @@
 # MaT-Brax: Many-Task Brax Benchmark
 
-**MaT-Brax** is designed for **Many-Task Reinforcement Learning (RL)** and **Evolutionary Multitasking**. It bridges the advanced global optimization capabilities of MATLAB-based Evolutionary Algorithms with **Google's Brax**, a differentiable physics engine powered by JAX.
+MaT-Brax connects MToP algorithms in MATLAB to continuous-control environments from Brax. Candidate policies are evaluated in vectorized JAX rollouts, and online Welford statistics normalize observations throughout optimization.
 
-This architecture allows for massive parallelization on hardware accelerators (GPUs/TPUs) while maintaining the flexibility of MATLAB for population management.
+## Tasks
 
-## 🚀 Key Features
+`MaT_Brax.m` and `brax_runner.py` define the same ten tasks in the paper order:
 
-* **JAX-Accelerated Physics**: Uses Brax to execute thousands of physics steps in parallel on a single GPU or CPU, offering orders-of-magnitude speedups over standard CPU simulators.
-* **6 Continuous Control Tasks**: Includes high-dimensional locomotion environments: `Ant`, `Humanoid`, `HalfCheetah`, `Hopper`, `Walker2d`, and `Reacher`.
-* **Welford’s Online Normalization**: Implements robust, real-time observation normalization (mean/std updates) within the JAX computation graph to ensure training stability.
-* **Post-Training Pipeline**: Includes specialized Python scripts for:
-    * **Fair Testing**: Evaluating agents on a global set of fixed seeds (`brax_final_test.py`).
-    * **Visualization**: Rendering HTML/GIF animations of the learned behaviors (`brax_render.py`).
+1. `inverted_pendulum`
+2. `inverted_double_pendulum`
+3. `reacher`
+4. `pusher`
+5. `swimmer`
+6. `halfcheetah`
+7. `hopper`
+8. `walker2d`
+9. `ant`
+10. `humanoid`
 
----
+## Paper Configuration and Budget
 
-## 🛠️ Installation & Requirements
+- Policy network: four hidden layers with 32 units per layer and `tanh` activations.
+- Samples per task update: 50.
+- Rollouts per function evaluation: 5 independent rollouts.
+- Maximum episode horizon: 1,000 environment steps.
+- Function-evaluation budget: 50,000 per task.
+- Independent runs reported in the paper: 10.
 
-### 1. Python Environment
-You must have a Python environment with JAX and Brax installed. **Python 3.10+** is recommended.
+In MToP, `Prob.maxFE` is the budget summed across all tasks. MaT-Brax consequently sets `Prob.maxFE = 10 x 50,000 = 500,000`. Both sampled policies and incumbent reevaluations count toward this shared threshold. A function evaluation is one policy evaluated by its mean return over five rollouts, so the nominal all-task budget corresponds to 2,500,000 rollout episodes.
+
+## Files
+
+- `MaT_Brax.m`: task definitions, policy serialization, budget settings, and the MATLAB evaluation interface.
+- `brax_runner.py`: vectorized Brax rollout evaluation and Welford-statistics accumulation.
+- `requirements.txt`: Python dependencies for the bridge.
+
+## Installation and Requirements
+
+### Python Environment
+
+Use Python 3.10 or later and install the supplied requirements:
 
 ```bash
-# Install JAX (CPU version shown; refer to JAX docs for CUDA/GPU support)
-pip install --upgrade "jax[cpu]"
-
-# Install Brax and data processing dependencies
-pip install brax imageio scipy tqdm numpy
+python -m pip install -r requirements.txt
 ```
 
-### 2. MATLAB Configuration (`pyenv`)
+Install the appropriate JAX build separately when GPU acceleration is required.
+
+### MATLAB Configuration (`pyenv`)
 
 To enable MATLAB to call the JAX/Brax interface, you must configure the Python interpreter path within MATLAB.
 
@@ -38,7 +56,7 @@ Run the following in the MATLAB Command Window:
 % 1. Locate your Python executable (e.g., via 'where python' in terminal)
 % Windows Example: 'C:\Users\Name\AppData\Local\Programs\Python\Python39\python.exe'
 % Linux/Mac Example: '/usr/bin/python3'
-py_path = '/usr/bin/python3'; 
+py_path = '/usr/bin/python3';
 
 % 2. Set the environment
 pyenv('Version', py_path);
@@ -51,11 +69,7 @@ disp('Python environment configured successfully.');
 
 ```
 
----
-
 ## Saving Trained Policies
-
-The Python post-processing scripts (`brax_render.py` and `brax_final_test.py`) work independently from the training loop. They require `.mat` files containing the **Decision Variables (Weights)** and the **Normalizer Statistics (Mean/Std)** to reconstruct the agent.
 
 The shared `HandlePolicySearchResult.m` utility under `MTO/Problems/Policy Search` performs this output for both `MaT_Brax` and `MaT_Gym`. The current MToP `Algorithm` base class already calls the utility. If you use an older or customized base class, add this call near the end of `notTerminated`, after updating the generation state and invoking the status callback:
 
