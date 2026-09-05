@@ -1,4 +1,4 @@
-# Consensus Accelerates Evolution: Black-Box Many-Task Optimization via Bi-Level Information-Geometric Consensus
+# Consensus Accelerates Evolution: Black-Box Many-Task Optimization via Information-Geometric Consensus
 
 Anonymous implementation of GemNES for peer review.
 

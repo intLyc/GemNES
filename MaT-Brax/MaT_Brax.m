@@ -111,16 +111,7 @@ methods
             Prob.Lb{i} = -1 * ones(1, D_task);
             Prob.Ub{i} = 1 * ones(1, D_task);
 
-            % % Set Initial Sigma Scale
-            % if strcmp(Prob.envNames{i}, 'reacher') || ...
-            %         strcmp(Prob.envNames{i}, 'ant') || ...
-            %         strcmp(Prob.envNames{i}, 'humanoid')
-            %     % sigma0=0.05
-            %     Prob.initSigmaScale{i} = 0.05/0.3/2;
-            % else % halfcheetah, hopper, walker2d
-            %     % sigma0=0.2
-            %     Prob.initSigmaScale{i} = 0.2/0.3/2;
-            % end 
+            % Set Initial Sigma Scale
             if strcmp(Prob.envNames{i}, 'swimmer') || ...
                     strcmp(Prob.envNames{i}, 'halfcheetah') || ...
                     strcmp(Prob.envNames{i}, 'hopper') || ...

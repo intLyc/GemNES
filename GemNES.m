@@ -1,13 +1,6 @@
 classdef GemNES < Algorithm
 % <Many-task> <Single-objective> <None>
-% GemNES: Geometric Meta-Evolution for Black-Box Many-Task Natural Gradient Descent
-% Contribution 1: Online Meta-learning of Encoder+Policy for Generating Task-specific NES Parameters
-% Contribution 2: Consensus-based Gradient Transfer among Tasks
-%
-% When the number of tasks exceeds maxGroupSize, the tasks are split into
-% balanced groups.  Each group owns an independent GemNES meta-model and
-% only transfers gradients among tasks in that group.  Task evaluations,
-% best solutions, and result recording still use the original task indices.
+% Consensus Accelerates Evolution: Black-Box Many-Task Optimization via Information-Geometric Consensus
 
 properties (SetAccess = public)
     % --- Hyperparameters ---
