@@ -26,11 +26,9 @@ properties (SetAccess = public)
     metaSigma0 = 0.1
     etaMu = 1.0
     etaSigma = 0.1
-    warmupFraction = 0.05
 
     % --- State Variables ---
     all_samples
-    isWarmup
     netOutputsPerGen
     outerRewards = []
     figHandle = []
@@ -288,21 +286,13 @@ methods
     end
 
     function [Z, Theta] = sampleMetaPopulation( ...
-            Algo, Prob, thetaMean, thetaSigma, nParams)
-        Algo.isWarmup = Algo.FE < Prob.maxFE * Algo.warmupFraction;
-        if Algo.isWarmup
-            Z = zeros(nParams, Algo.metaN);
-        else
-            ZHalf = randn(nParams, ceil(Algo.metaN / 2));
-            Z = [ZHalf, -ZHalf];
-        end
+            Algo, ~, thetaMean, thetaSigma, nParams)
+        ZHalf = randn(nParams, Algo.metaN / 2);
+        Z = [ZHalf, -ZHalf];
         Theta = thetaMean + thetaSigma .* Z;
     end
 
     function [mu, sigma] = metaUpdate(Algo, Z, rewards, mu, sigma)
-        if Algo.isWarmup
-            return;
-        end
         [~, order] = sort(rewards, 'descend');
         shape = max(0.0, log(Algo.metaN / 2 + 1) - log(1:Algo.metaN));
         weights = zeros(1, Algo.metaN);
@@ -328,8 +318,8 @@ methods
         latent = tanh(Encoder.W2 * latent + Encoder.b2);
 
         generationProgress = Algo.FE / Prob.maxFE;
-        normalizedTaskId = taskId / Prob.T;
-        policyInput = [latent; generationProgress; normalizedTaskId];
+        normalizedTaskIndex = taskId / Prob.T;
+        policyInput = [latent; generationProgress; normalizedTaskIndex];
         hidden1 = tanh(Policy.W1 * policyInput + Policy.b1);
         hidden2 = tanh(Policy.W2 * hidden1 + Policy.b2);
         output = tanh(Policy.W3 * hidden2 + Policy.b3).^Algo.power;
@@ -337,7 +327,6 @@ methods
         scaleX = exp(output(1));
         scaleS = exp(output(2));
         zeta = exp(output(3));
-        output(4) = output(4) + 0.01;
         rho = max(0, Algo.rhoMax * output(4));
 
         if ~isempty(state.prevRank)
@@ -410,7 +399,7 @@ methods
             similarities(sourceId) = (similarityX + similarityS) / 2;
         end
 
-        similarities(similarities < 1e-2) = -inf;
+        similarities(similarities <= 0) = -inf;
         baseWeights = exp(similarities);
         baseWeights(taskId) = 0;
         baseWeights(isinf(similarities)) = 0;
@@ -424,8 +413,9 @@ methods
         weightGrid = repmat(baseWeights, dimension, 1) .* hasDimension;
         weightSums = sum(weightGrid, 2);
         validDimensions = weightSums > 1e-12;
-        consensusGx = ownGx;
-        consensusGS = ownGS;
+        % Coordinates with no eligible peer retain the isolated gradient.
+        consensusGx = zeros(dimension, 1);
+        consensusGS = zeros(dimension, 1);
 
         if any(validDimensions)
             normalizedWeights = zeros(dimension, taskCount);
@@ -439,14 +429,9 @@ methods
         end
 
         finalGx = ownGx + rho * consensusGx;
-        magnitudeX = mean(abs(consensusGx));
-        magnitudeS = mean(abs(consensusGS));
-        scaleFactor = (magnitudeS +1e-8) / (magnitudeX +1e-8);
-        penaltyValue = Algo.penalty;
-        if dimension > 1000 && penaltyValue < 1.0
-            penaltyValue = 1.0;
-        end
-        scaledPenalty = penaltyValue * scaleFactor * abs(consensusGx);
+        scaleFactor = sum(abs(consensusGS)) / ...
+            (sum(abs(consensusGx)) + 1e-8);
+        scaledPenalty = Algo.penalty * scaleFactor * abs(consensusGx);
         finalGS = ownGS + rho * (consensusGS - scaledPenalty);
     end
 

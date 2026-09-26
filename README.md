@@ -56,10 +56,15 @@ pyenv(Version="/path/to/python");
 After adding MToP to the MATLAB path, run:
 
 ```matlab
-mto(GemNES(), MaT_Brax());
+algorithm = GemNES();
+algorithm.penalty = 1.0;  % Brax-MuJoCo setting in Table A-IV
+mto(algorithm, MaT_Brax());
 ```
 
-The same algorithm and problem can also be selected in the MToP graphical interface.
+The same algorithm and problem can also be selected in the MToP graphical interface;
+set the algorithm's `penalty` parameter to `1.0` there. Use `1.0` for
+Brax-MuJoCo policy search and leave it at the
+default `0.2` for the synthetic benchmarks, as specified in Table A-IV.
 
 ## MaT-Brax Benchmark
 
@@ -82,6 +87,6 @@ MToP records `maxFE` across all tasks. The configured budget is therefore **500,
 
 ## Other Paper Benchmarks and Baselines
 
-The remaining evolutionary comparison algorithms used in the paper are provided by MToP: SNES, LES, TNG-SNES, MES-RET, MTES-KG, SBCMAES, OpenAI-ES, BoKTDE, EMaTO-MKT, and ABOM. The CEC19-MaTSO and WCCI22-MaTSO synthetic benchmarks and the PKACP task-scale benchmark are also provided by MToP and are not duplicated in this repository.
+The remaining evolutionary comparison algorithms used in the paper are provided by MToP: SNES, LES, TNG-SNES, MES-RET, MTES-KG, SBCMAES, OpenAI-ES, BoKTDE, MFEA, and ABOM. The CEC19-MaTSO and WCCI22-MaTSO synthetic benchmarks and the PKACP task-scale benchmark are also provided by MToP and are not duplicated in this repository.
 
 PPO and SAC are the gradient-based reinforcement-learning references and use the implementations supplied by Brax under their method-specific environment-timestep budgets.
