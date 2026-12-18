@@ -1,6 +1,8 @@
 # Consensus Accelerates Evolution: Black-Box Many-Task Optimization via Information-Geometric Consensus
 
-Anonymous implementation of GemNES for peer review.
+This repository contains the official implementation of **GemNES**. Our paper was accepted at the **International Conference on Learning Representations (ICLR 2027)**.
+
+[OpenReview](https://openreview.net/forum?id=aMg25b6WKq) · [PDF](https://openreview.net/pdf?id=aMg25b6WKq) · [BibTeX](#citation)
 
 ## Rendered Policies
 
@@ -90,3 +92,18 @@ MToP records `maxFE` across all tasks. The configured budget is therefore **500,
 The remaining evolutionary comparison algorithms used in the paper are provided by MToP: SNES, LES, TNG-SNES, MES-RET, MTES-KG, SBCMAES, OpenAI-ES, BoKTDE, MFEA, and ABOM. The CEC19-MaTSO and WCCI22-MaTSO synthetic benchmarks and the PKACP task-scale benchmark are also provided by MToP and are not duplicated in this repository.
 
 PPO and SAC are the gradient-based reinforcement-learning references and use the implementations supplied by Brax under their method-specific environment-timestep budgets.
+
+## Citation
+
+If you use GemNES in your research, please cite our paper.
+
+```bibtex
+@InProceedings{Li2027GemNES,
+  author    = {Li, Yanchi and Liu, Jiao and Gong, Wenyin and Gu, Qiong and Han, Honggui and Ong, Yew-Soon},
+  booktitle = {International Conference on Learning Representations},
+  title     = {Consensus Accelerates Evolution: Black-Box Many-Task Optimization via Information-Geometric Consensus},
+  year      = {2027},
+  note      = {Accepted},
+  url       = {https://openreview.net/forum?id=aMg25b6WKq},
+}
+```

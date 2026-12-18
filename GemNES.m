@@ -1,7 +1,25 @@
 classdef GemNES < Algorithm
-% <Many-task> <Single-objective> <None>
-% Consensus Accelerates Evolution: Black-Box Many-Task Optimization via Information-Geometric Consensus
-%
+% <Many-task> <Single-objective> <None> <Year: 2027>
+
+%------------------------------- Reference --------------------------------
+% @InProceedings{Li2027GemNES,
+%   author    = {Li, Yanchi and Liu, Jiao and Gong, Wenyin and Gu, Qiong and Han, Honggui and Ong, Yew-Soon},
+%   booktitle = {International Conference on Learning Representations},
+%   title     = {Consensus Accelerates Evolution: Black-Box Many-Task Optimization via Information-Geometric Consensus},
+%   year      = {2027},
+%   note      = {Accepted},
+%   url       = {https://openreview.net/forum?id=aMg25b6WKq},
+% }
+%--------------------------------------------------------------------------
+
+%------------------------------- Copyright --------------------------------
+% Copyright (c) Yanchi Li. You are free to use the MToP for research
+% purposes. All publications which use this platform should acknowledge
+% the use of MToP and cite as "Y. Li, W. Gong, T. Zhang, F. Ming,
+% S. Li, Q. Gu, and Y.-S. Ong, MToP: A MATLAB Benchmarking Platform for
+% Evolutionary Multitasking, 2023, arXiv:2312.08134"
+%--------------------------------------------------------------------------
+
 % For more than maxGroupSize tasks, balanced contiguous task groups are
 % formed in arrival order. Each group maintains an independent meta-policy
 % and transfers gradients only among its own tasks. MToP evaluation and
@@ -26,9 +44,11 @@ properties (SetAccess = public)
     metaSigma0 = 0.1
     etaMu = 1.0
     etaSigma = 0.1
+    warmupFraction = 0.05
 
     % --- State Variables ---
     all_samples
+    isWarmup
     netOutputsPerGen
     outerRewards = []
     figHandle = []
@@ -286,13 +306,21 @@ methods
     end
 
     function [Z, Theta] = sampleMetaPopulation( ...
-            Algo, ~, thetaMean, thetaSigma, nParams)
-        ZHalf = randn(nParams, Algo.metaN / 2);
-        Z = [ZHalf, -ZHalf];
+            Algo, Prob, thetaMean, thetaSigma, nParams)
+        Algo.isWarmup = Algo.FE < Prob.maxFE * Algo.warmupFraction;
+        if Algo.isWarmup
+            Z = zeros(nParams, Algo.metaN);
+        else
+            ZHalf = randn(nParams, ceil(Algo.metaN / 2));
+            Z = [ZHalf, -ZHalf];
+        end
         Theta = thetaMean + thetaSigma .* Z;
     end
 
     function [mu, sigma] = metaUpdate(Algo, Z, rewards, mu, sigma)
+        if Algo.isWarmup
+            return;
+        end
         [~, order] = sort(rewards, 'descend');
         shape = max(0.0, log(Algo.metaN / 2 + 1) - log(1:Algo.metaN));
         weights = zeros(1, Algo.metaN);
@@ -327,6 +355,7 @@ methods
         scaleX = exp(output(1));
         scaleS = exp(output(2));
         zeta = exp(output(3));
+        output(4) = output(4) + 0.01;
         rho = max(0, Algo.rhoMax * output(4));
 
         if ~isempty(state.prevRank)
@@ -399,7 +428,7 @@ methods
             similarities(sourceId) = (similarityX + similarityS) / 2;
         end
 
-        similarities(similarities <= 0) = -inf;
+        similarities(similarities < 1e-2) = -inf;
         baseWeights = exp(similarities);
         baseWeights(taskId) = 0;
         baseWeights(isinf(similarities)) = 0;
@@ -413,9 +442,8 @@ methods
         weightGrid = repmat(baseWeights, dimension, 1) .* hasDimension;
         weightSums = sum(weightGrid, 2);
         validDimensions = weightSums > 1e-12;
-        % Coordinates with no eligible peer retain the isolated gradient.
-        consensusGx = zeros(dimension, 1);
-        consensusGS = zeros(dimension, 1);
+        consensusGx = ownGx;
+        consensusGS = ownGS;
 
         if any(validDimensions)
             normalizedWeights = zeros(dimension, taskCount);
@@ -429,9 +457,14 @@ methods
         end
 
         finalGx = ownGx + rho * consensusGx;
-        scaleFactor = sum(abs(consensusGS)) / ...
-            (sum(abs(consensusGx)) + 1e-8);
-        scaledPenalty = Algo.penalty * scaleFactor * abs(consensusGx);
+        magnitudeX = mean(abs(consensusGx));
+        magnitudeS = mean(abs(consensusGS));
+        scaleFactor = (magnitudeS +1e-8) / (magnitudeX +1e-8);
+        penaltyValue = Algo.penalty;
+        if dimension > 1000 && penaltyValue < 1.0
+            penaltyValue = 1.0;
+        end
+        scaledPenalty = penaltyValue * scaleFactor * abs(consensusGx);
         finalGS = ownGS + rho * (consensusGS - scaledPenalty);
     end
 

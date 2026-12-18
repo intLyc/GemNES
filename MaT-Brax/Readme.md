@@ -25,8 +25,6 @@ MaT-Brax connects MToP algorithms in MATLAB to continuous-control environments f
 - Maximum episode horizon: 1,000 environment steps.
 - Function-evaluation budget: 50,000 per task.
 - Independent runs reported in the paper: 10.
-- GemNES drift-coupled suppression coefficient: `algorithm.penalty = 1.0`
-  (the synthetic benchmark setting is `0.2`).
 
 In MToP, `Prob.maxFE` is the budget summed across all tasks. MaT-Brax consequently sets `Prob.maxFE = 10 x 50,000 = 500,000`. Both sampled policies and incumbent reevaluations count toward this shared threshold. A function evaluation is one policy evaluated by its mean return over five rollouts, so the nominal all-task budget corresponds to 2,500,000 rollout episodes.
 

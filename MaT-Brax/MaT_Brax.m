@@ -2,6 +2,33 @@ classdef MaT_Brax < Problem
 % <Many-task> <Single-objective> <None>
 % Brax Benchmark with Online Welford Normalization
 
+%------------------------------- Reference --------------------------------
+% @InProceedings{Li2027GemNES,
+%   author    = {Li, Yanchi and Liu, Jiao and Gong, Wenyin and Gu, Qiong and Han, Honggui and Ong, Yew-Soon},
+%   booktitle = {International Conference on Learning Representations},
+%   title     = {Consensus Accelerates Evolution: Black-Box Many-Task Optimization via Information-Geometric Consensus},
+%   year      = {2027},
+%   note      = {Accepted},
+%   url       = {https://openreview.net/forum?id=aMg25b6WKq},
+% }
+%--------------------------------------------------------------------------
+% @inproceedings{brax2021github,
+%   author = {C. Daniel Freeman and Erik Frey and Anton Raichuk and Sertan Girgin and Igor Mordatch and Olivier Bachem},
+%   title = {Brax - A Differentiable Physics Engine for Large Scale Rigid Body Simulation},
+%   booktitle = {Proceedings of the Neural Information Processing Systems Track on Datasets and Benchmarks},
+%   volume = {1},
+%   url = {http://github.com/google/brax},
+%   year = {2021},
+% }
+%--------------------------------------------------------------------------
+
+%------------------------------- Copyright --------------------------------
+% Copyright (c) Yanchi Li. You are free to use the MToP for research
+% purposes. All publications which use this platform should acknowledge
+% the use of MToP and cite as "Y. Li, W. Gong, T. Zhang, F. Ming,
+% S. Li, Q. Gu, and Y.-S. Ong, MToP: A MATLAB Benchmarking Platform for
+% Evolutionary Multitasking, 2023, arXiv:2312.08134"
+
 properties (Access = public)
     hiddenLayers = 4;
     hiddenSize = 32;
